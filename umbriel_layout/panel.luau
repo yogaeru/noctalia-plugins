@@ -11,8 +11,8 @@ local layouts = {
 		label = "Dwindle",
 		icon = "layout-2",
 	},
-	floating = {
-		label = "Floating",
+	stacking = {
+		label = "Stacking",
 		icon = "layout-navbar-filled",
 	},
 }
@@ -21,7 +21,7 @@ local layoutList = {
 	"scrolling",
 	"dwindle",
 	"master",
-	"floating"
+	"stacking"
 }
 
 local closeOnSelect = noctalia.getConfig("close_on_select")
@@ -121,7 +121,7 @@ end
 function switchLayout(layout: string)
 	-- noctalia.notify("Change Layout", layout)
 
-	noctalia.runAsync(string.format("umbriel msg workspace-set-layout:%s", layout))
+	noctalia.runAsync(string.format("umbriel msg workspace-set-layout %s", layout))
 	activeLayout = layout
 
 	if closeOnSelect then
