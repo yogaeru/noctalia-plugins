@@ -22,3 +22,15 @@ description = "Bar widget for switching Umbriel window manager layouts."
 deprecated = false
 plugin_api = 28
 tags = ["layout", "wm"]
+
+[[plugin]]
+id = "yogaeru/better_cc"
+name = "Better Control Center"
+author = "yogaeru"
+version = "1.0.0"
+license = "MIT"
+icon = "layout-dashboard"
+description = "Dashboard panel with Overview, Media, and Performance tabs."
+deprecated = false
+plugin_api = 54
+tags = ["panel", "media", "system", "bar"]
