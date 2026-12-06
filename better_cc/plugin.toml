@@ -91,5 +91,5 @@ height = 500
 placement = "attached"
 position = "center"
 open_near_click = false
-keyboard_focus = "on_demand"
-capture_keys = ["1", "2", "3", "4", "left", "right", "h", "l", "space", "return"]
+keyboard_focus = "exclusive"
+capture_keys = ["1", "2", "3", "4", "left", "right", "h", "j", "l", "space", "return"]

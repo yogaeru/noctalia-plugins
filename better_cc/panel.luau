@@ -8,7 +8,6 @@ local calendar = require("./lib/calendar.luau")
 local wallpaper = require("./lib/wallpaper.luau")
 local views = require("./lib/views.luau")
 
-local PANEL_TABS = { "overview", "media", "performance", "wallpaper" }
 local VALID_TABS = { overview = true, media = true, performance = true, wallpaper = true }
 local WALL_VISIBLE = 4
 
@@ -377,18 +376,6 @@ local function selectTab(tabId: string)
   end
   syncFrameTicks()
   renderIfOpen()
-end
-
-local function stepTab(delta: number)
-  local idx = 1
-  for i, id in ipairs(PANEL_TABS) do
-    if id == activeTab then
-      idx = i
-      break
-    end
-  end
-  local nextIdx = ((idx - 1 + delta) % #PANEL_TABS) + 1
-  selectTab(PANEL_TABS[nextIdx])
 end
 
 function onPlayerMenuSelect(actionId: string, _context)
@@ -818,26 +805,35 @@ function onKey(chord, pressed)
   if not pressed then
     return
   end
-  if chord == "1" then
+  local key = string.lower(chord)
+  if key == "1" then
     selectTab("overview")
-  elseif chord == "2" then
+  elseif key == "2" then
     selectTab("media")
-  elseif chord == "3" then
+  elseif key == "3" then
     selectTab("performance")
-  elseif chord == "4" then
+  elseif key == "4" then
     selectTab("wallpaper")
-  elseif chord == "left" or chord == "h" then
-    stepTab(-1)
-  elseif chord == "right" or chord == "l" then
-    stepTab(1)
-  elseif chord == "space" then
+  elseif key == "space" then
     media.toggle()
     syncFrameTicks()
-  elseif chord == "return" and activeTab == "wallpaper" then
-    local idx = state.wallFocusIndex or 0
-    local item = state.wallItems and state.wallItems[idx]
-    if item then
-      actions.onSelectWallpaper(item.path, idx)
+  elseif activeTab == "wallpaper" then
+    if key == "left" or key == "h" then
+      actions.onWallPrev()
+    elseif key == "right" or key == "l" or key == "j" then
+      actions.onWallNext()
+    elseif key == "return" or key == "enter" or key == "kp_enter" then
+      local count = #state.wallItems
+      if count > 0 then
+        local idx = state.wallFocusIndex or 0
+        if idx < 1 or idx > count then
+          idx = ((state.wallOffset or 0) % count) + 1
+        end
+        local item = state.wallItems[idx]
+        if item then
+          actions.onSelectWallpaper(item.path, idx)
+        end
+      end
     end
   end
 end
