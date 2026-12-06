@@ -55,6 +55,7 @@ noctalia msg plugin yogaeru/better_cc:panel all tab performance
 - `1`, `2`, `3`, `4`: Jump to Overview, Media, Performance, or Wallpaper
 - `Left` / `Right` (`h` / `l` / `j`): Move focus index in the Wallpaper tab
 - `Enter`: Apply the focused wallpaper in the Wallpaper tab
+- `r`: Apply a random wallpaper in the Wallpaper tab
 - `Space`: Toggle media playback
 - `Escape`: Close the panel
 

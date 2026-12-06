@@ -1439,7 +1439,45 @@ function M.buildPerformanceTab(state)
 	})
 end
 
---- Build the Wallpaper Picker tab matching the reference continuous carousel + scheme/theme controls + palette swatches.
+local function buildKeyHint(state, keys: { string }, label: string)
+	local children = {}
+	for i, k in ipairs(keys) do
+		table.insert(
+			children,
+			ui.row({
+				key = "hint-key-" .. k .. "-" .. tostring(i),
+				align = "center",
+				paddingH = 6,
+				paddingV = 2,
+				radius = scaledRadius(state, 5),
+				fill = "surface_container_high",
+				border = "outline_variant/0.55",
+				borderWidth = 1,
+			}, {
+				ui.label({
+					text = k,
+					fontSize = 11,
+					fontWeight = "semibold",
+					color = "on_surface",
+				}),
+			})
+		)
+	end
+	table.insert(
+		children,
+		ui.label({
+			text = label,
+			fontSize = 12,
+			color = "on_surface_variant",
+		})
+	)
+	return ui.row({
+		align = "center",
+		gap = 5,
+	}, children)
+end
+
+--- Build the Wallpaper Picker tab with hero spotlight preview, continuous carousel, scheme/theme controls, key hints, and palette swatches.
 function M.buildWallpaperTab(state, actions)
 	local items = state.wallItems or {}
 	local totalItems = #items
@@ -1451,6 +1489,24 @@ function M.buildWallpaperTab(state, actions)
 		focusIdx = ((state.wallOffset or 0) % totalItems) + 1
 	elseif totalItems == 0 then
 		focusIdx = 0
+	end
+
+	local focusedItem = if focusIdx > 0 then items[focusIdx] else nil
+	local isFocusedActive = focusedItem ~= nil and (state.wallActivePath == focusedItem.path)
+
+	local activeName = wallpaper.basename(state.wallActivePath)
+	if activeName == "" then
+		activeName = noctalia.tr("wallpaper.none")
+	end
+
+	local activeExists = false
+	if state.wallActivePath and state.wallActivePath ~= "" then
+		for _, item in ipairs(items) do
+			if item.path == state.wallActivePath then
+				activeExists = true
+				break
+			end
+		end
 	end
 
 	local countLabel = string.format("%d %s", totalItems, totalItems == 1 and "image" or "images")
@@ -1483,6 +1539,7 @@ function M.buildWallpaperTab(state, actions)
 	local isDark = state.isDarkMode ~= false
 	local themeLabel = isDark and noctalia.tr("wallpaper.dark") or noctalia.tr("wallpaper.light")
 	local themeGlyph = isDark and "moon" or "sun"
+	local activeSchemeLabel = schemeLabels[schemeIdx + 1] or ""
 
 	local headerRow = ui.row({
 		align = "center",
@@ -1502,6 +1559,7 @@ function M.buildWallpaperTab(state, actions)
 					fontSize = 12,
 					color = "on_surface_variant",
 					maxLines = 1,
+					maxWidth = 390,
 				}),
 			}),
 		}),
@@ -1566,118 +1624,6 @@ function M.buildWallpaperTab(state, actions)
 		}),
 	})
 
-	local gridNodes = {}
-	if totalItems == 0 then
-		table.insert(
-			gridNodes,
-			ui.column(
-				cardFrame(state, {
-					key = "wall-empty",
-					flexGrow = 1,
-					height = 184,
-					align = "center",
-					justify = "center",
-					gap = 10,
-				}),
-				{
-					ui.glyph({ name = "photo", size = 36, color = "on_surface_variant" }),
-					ui.label({
-						text = noctalia.tr("wallpaper.empty"),
-						fontSize = 14,
-						color = "on_surface_variant",
-					}),
-				}
-			)
-		)
-	else
-		local visibleCount = math.min(totalItems, visibleMax)
-		local offset = (state.wallOffset or 0) % totalItems
-		local imgRadius = scaledRadius(state, 10)
-		local cardRadius = scaledRadius(state, 12)
-
-		for slot = 1, visibleCount do
-			local itemIdx = ((offset + slot - 1) % totalItems) + 1
-			local item = items[itemIdx]
-			local isActive = (state.wallActivePath == item.path)
-			local isFocused = (focusIdx == itemIdx)
-			local fillCol = if isActive and isFocused
-				then "primary/0.22"
-				elseif isActive then "primary/0.16"
-				elseif isFocused then "surface_container_high"
-				else "surface_container"
-			local borderCol = if isActive
-				then "primary"
-				elseif isFocused then "on_surface_variant/0.75"
-				elseif state.cardBorders ~= false then "outline_variant/0.35"
-				else nil
-			local borderW = if isActive or isFocused
-				then 2
-				elseif state.cardBorders ~= false then 1
-				else nil
-			local labelWeight = if isActive or isFocused then "semibold" else "medium"
-			local labelCol = if isActive
-				then "primary"
-				elseif isFocused then "on_surface"
-				else "on_surface_variant"
-
-			table.insert(
-				gridNodes,
-				ui.column({
-					key = "wall-card-" .. tostring(slot),
-					flexGrow = 1,
-					padding = 10,
-					gap = 10,
-					align = "center",
-					radius = cardRadius,
-					fill = fillCol,
-					border = borderCol,
-					borderWidth = borderW,
-					tooltip = item.name,
-					onClick = function()
-						actions.onSelectWallpaper(item.path, itemIdx)
-					end,
-				}, {
-					ui.image({
-						path = item.path,
-						width = 186,
-						height = 136,
-						radius = imgRadius,
-						fit = "cover",
-					}),
-					ui.label({
-						text = item.name,
-						fontSize = 13,
-						fontWeight = labelWeight,
-						color = labelCol,
-						maxLines = 1,
-						maxWidth = 186,
-						textAlign = "center",
-					}),
-				})
-			)
-		end
-
-		for slot = visibleCount + 1, visibleMax do
-			table.insert(gridNodes, ui.spacer({ key = "wall-pad-" .. tostring(slot), flexGrow = 1 }))
-		end
-	end
-
-	local stripArea = ui.column({
-		flexGrow = 1,
-		justify = "center",
-	}, {
-		ui.row({
-			key = "wall-grid",
-			gap = 12,
-			align = "stretch",
-		}, gridNodes),
-	})
-
-	local activeName = wallpaper.basename(state.wallActivePath)
-	if activeName == "" then
-		activeName = noctalia.tr("wallpaper.none")
-	end
-
 	local swatches = {}
 	for idx, sw in ipairs(PALETTE_SWATCHES) do
 		local hex = noctalia.getColor(sw.role)
@@ -1702,12 +1648,15 @@ function M.buildWallpaperTab(state, actions)
 		justify = "space_between",
 		gap = 12,
 	}, {
-		ui.label({
-			text = string.format("%s: %s", noctalia.tr("wallpaper.active"), activeName),
-			fontSize = 13,
-			color = "on_surface_variant",
-			maxLines = 1,
+		ui.row({
+			align = "center",
+			gap = 12,
 			flexGrow = 1,
+		}, {
+			buildKeyHint(state, { "h/j/l", "←/→" }, "Move"),
+			buildKeyHint(state, { "Enter" }, "Apply"),
+			buildKeyHint(state, { "r" }, "Random"),
+			buildKeyHint(state, { "1-4" }, "Tabs"),
 		}),
 		ui.row({
 			align = "center",
@@ -1716,13 +1665,334 @@ function M.buildWallpaperTab(state, actions)
 		}, swatches),
 	})
 
+	if totalItems == 0 or focusedItem == nil then
+		local emptyCard = ui.column(
+			cardFrame(state, {
+				key = "wall-empty",
+				flexGrow = 1,
+				align = "center",
+				justify = "center",
+				gap = 10,
+			}),
+			{
+				ui.glyph({ name = "photo", size = 36, color = "on_surface_variant" }),
+				ui.label({
+					text = noctalia.tr("wallpaper.empty"),
+					fontSize = 14,
+					color = "on_surface_variant",
+				}),
+			}
+		)
+
+		return ui.column({
+			key = "tab-view-wallpaper",
+			flexGrow = 1,
+			gap = 10,
+		}, {
+			headerRow,
+			emptyCard,
+			footerRow,
+		})
+	end
+
+	local meta = state.wallFocusedMeta
+	local badges = {}
+	if isFocusedActive then
+		table.insert(
+			badges,
+			ui.row({
+				key = "wall-hero-status",
+				align = "center",
+				gap = 5,
+				paddingH = 8,
+				paddingV = 3,
+				radius = scaledRadius(state, 6),
+				fill = "primary/0.18",
+			}, {
+				ui.glyph({ name = "check", size = 13, color = "primary" }),
+				ui.label({
+					text = "Active Wallpaper",
+					fontSize = 12,
+					fontWeight = "semibold",
+					color = "primary",
+				}),
+			})
+		)
+	else
+		table.insert(
+			badges,
+			ui.row({
+				key = "wall-hero-status",
+				align = "center",
+				paddingH = 8,
+				paddingV = 3,
+				radius = scaledRadius(state, 6),
+				fill = "surface_container_high",
+				border = "outline_variant/0.45",
+				borderWidth = 1,
+			}, {
+				ui.label({
+					text = string.format("Preview · #%d", focusIdx),
+					fontSize = 12,
+					fontWeight = "semibold",
+					color = "on_surface",
+				}),
+			})
+		)
+	end
+
+	if meta and meta.ext ~= "" then
+		table.insert(
+			badges,
+			ui.row({
+				key = "wall-hero-ext",
+				align = "center",
+				paddingH = 7,
+				paddingV = 3,
+				radius = scaledRadius(state, 6),
+				fill = "surface_container_high",
+			}, {
+				ui.label({
+					text = meta.ext,
+					fontSize = 11,
+					fontWeight = "semibold",
+					color = "primary",
+				}),
+			})
+		)
+	end
+
+	if meta and meta.resolution then
+		table.insert(
+			badges,
+			ui.row({
+				key = "wall-hero-res",
+				align = "center",
+				gap = 4,
+			}, {
+				ui.glyph({ name = "aspect-ratio", size = 13, color = "on_surface_variant" }),
+				ui.label({
+					text = meta.resolution,
+					fontSize = 12,
+					color = "on_surface_variant",
+				}),
+			})
+		)
+	end
+
+	if meta and meta.sizeText ~= "" then
+		table.insert(
+			badges,
+			ui.label({
+				key = "wall-hero-size",
+				text = meta.sizeText,
+				fontSize = 12,
+				color = "on_surface_variant",
+			})
+		)
+	end
+
+	local activeLine
+	if isFocusedActive then
+		activeLine = ui.label({
+			text = string.format("Applied · Scheme: %s · %s mode", activeSchemeLabel, themeLabel),
+			fontSize = 12,
+			color = "on_surface_variant",
+			maxLines = 1,
+			maxWidth = 530,
+		})
+	else
+		activeLine = ui.row({
+			align = "center",
+			gap = 6,
+		}, {
+			ui.glyph({ name = "point-filled", size = 10, color = "primary" }),
+			ui.label({
+				text = string.format("%s: %s", noctalia.tr("wallpaper.active"), activeName),
+				fontSize = 12,
+				color = "on_surface_variant",
+				maxLines = 1,
+				maxWidth = 510,
+			}),
+		})
+	end
+
+	local infoBlock = ui.column({
+		gap = 6,
+	}, {
+		ui.row({ align = "center", gap = 8 }, badges),
+		ui.label({
+			text = focusedItem.name,
+			fontSize = 15,
+			fontWeight = "bold",
+			color = "on_surface",
+			maxLines = 1,
+			maxWidth = 530,
+		}),
+		activeLine,
+	})
+
+	local actionButtons = {
+		ui.button({
+			key = "wall-apply-focused",
+			glyph = "check",
+			glyphSize = 14,
+			text = isFocusedActive and "Applied" or "Apply",
+			fontSize = 12,
+			variant = isFocusedActive and "secondary" or "primary",
+			height = 30,
+			enabled = not isFocusedActive,
+			tooltip = isFocusedActive and "Already active" or "Apply focused wallpaper (Enter)",
+			onClick = actions.onWallApplyFocused,
+		}),
+		ui.button({
+			key = "wall-random",
+			glyph = "dice",
+			glyphSize = 14,
+			text = "Random",
+			fontSize = 12,
+			variant = "secondary",
+			height = 30,
+			enabled = totalItems > 1,
+			tooltip = "Apply a random wallpaper (r)",
+			onClick = actions.onWallRandom,
+		}),
+	}
+	if not isFocusedActive and activeExists then
+		table.insert(
+			actionButtons,
+			ui.button({
+				key = "wall-jump-active",
+				glyph = "photo",
+				glyphSize = 14,
+				text = "Active",
+				fontSize = 12,
+				variant = "secondary",
+				height = 30,
+				tooltip = "Jump cursor to active wallpaper",
+				onClick = actions.onWallJumpActive,
+			})
+		)
+	end
+
+	local heroCard = ui.row(
+		cardFrame(state, {
+			key = "wall-hero",
+			padding = 10,
+			gap = 14,
+			align = "stretch",
+		}),
+		{
+			ui.image({
+				key = "wall-hero-img",
+				path = focusedItem.path,
+				width = 248,
+				height = 140,
+				radius = scaledRadius(state, 10),
+				fit = "cover",
+				border = isFocusedActive and "primary" or "outline_variant/0.5",
+				borderWidth = isFocusedActive and 2 or 1,
+				tooltip = isFocusedActive and "Currently active wallpaper" or "Click to apply wallpaper",
+				onClick = actions.onWallApplyFocused,
+			}),
+			ui.column({
+				flexGrow = 1,
+				justify = "space_between",
+				gap = 8,
+			}, {
+				infoBlock,
+				ui.row({ align = "center", gap = 8 }, actionButtons),
+			}),
+		}
+	)
+
+	local gridNodes = {}
+	local visibleCount = math.min(totalItems, visibleMax)
+	local offset = (state.wallOffset or 0) % totalItems
+	local imgRadius = scaledRadius(state, 8)
+	local cardRadius = scaledRadius(state, 12)
+
+	for slot = 1, visibleCount do
+		local itemIdx = ((offset + slot - 1) % totalItems) + 1
+		local item = items[itemIdx]
+		local isActive = (state.wallActivePath == item.path)
+		local isFocused = (focusIdx == itemIdx)
+		local fillCol = if isActive and isFocused
+			then "primary/0.22"
+			elseif isActive then "primary/0.16"
+			elseif isFocused then "surface_container_high"
+			else "surface_container"
+		local borderCol = if isActive
+			then "primary"
+			elseif isFocused then "on_surface_variant/0.75"
+			elseif state.cardBorders ~= false then "outline_variant/0.35"
+			else nil
+		local borderW = if isActive or isFocused
+			then 2
+			elseif state.cardBorders ~= false then 1
+			else nil
+		local labelWeight = if isActive or isFocused then "semibold" else "medium"
+		local labelCol = if isActive
+			then "primary"
+			elseif isFocused then "on_surface"
+			else "on_surface_variant"
+
+		table.insert(
+			gridNodes,
+			ui.column({
+				key = "wall-card-" .. tostring(slot),
+				flexGrow = 1,
+				padding = 8,
+				gap = 6,
+				align = "center",
+				radius = cardRadius,
+				fill = fillCol,
+				border = borderCol,
+				borderWidth = borderW,
+				tooltip = item.name,
+				onClick = function()
+					actions.onSelectWallpaper(item.path, itemIdx)
+				end,
+			}, {
+				ui.image({
+					path = item.path,
+					width = 176,
+					height = 96,
+					radius = imgRadius,
+					fit = "cover",
+				}),
+				ui.label({
+					text = item.name,
+					fontSize = 12,
+					fontWeight = labelWeight,
+					color = labelCol,
+					maxLines = 1,
+					maxWidth = 174,
+					textAlign = "center",
+				}),
+			})
+		)
+	end
+
+	for slot = visibleCount + 1, visibleMax do
+		table.insert(gridNodes, ui.spacer({ key = "wall-pad-" .. tostring(slot), flexGrow = 1 }))
+	end
+
+	local gridRow = ui.row({
+		key = "wall-grid",
+		gap = 10,
+		align = "stretch",
+	}, gridNodes)
+
 	return ui.column({
 		key = "tab-view-wallpaper",
 		flexGrow = 1,
-		gap = 12,
+		justify = "space_between",
+		gap = 10,
 	}, {
 		headerRow,
-		stripArea,
+		heroCard,
+		gridRow,
 		footerRow,
 	})
 end

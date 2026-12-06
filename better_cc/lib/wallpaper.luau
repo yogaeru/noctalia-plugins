@@ -3,6 +3,8 @@
 
 local M = {}
 
+local metaCache: { [string]: { ext: string, sizeText: string, resolution: string?, probed: boolean } } = {}
+
 M.SCHEMES = {
 	{ id = "m3-tonal-spot", label = "Tonal Spot" },
 	{ id = "m3-content", label = "Content" },
@@ -183,6 +185,80 @@ function M.setThemeMode(mode: string)
 	if mode == "dark" or mode == "light" then
 		noctalia.runAsync({ "noctalia", "msg", "theme-mode-set", mode })
 	end
+end
+
+function M.clearMetaCache()
+	metaCache = {}
+end
+
+function M.formatBytes(bytes: number?): string
+	if type(bytes) ~= "number" or bytes <= 0 then
+		return ""
+	end
+	if bytes < 1024 then
+		return string.format("%d B", bytes)
+	elseif bytes < 1048576 then
+		return string.format("%.0f KB", bytes / 1024)
+	elseif bytes < 1073741824 then
+		return string.format("%.1f MB", bytes / 1048576)
+	else
+		return string.format("%.2f GB", bytes / 1073741824)
+	end
+end
+
+function M.getExtension(name: string?): string
+	if type(name) ~= "string" or name == "" then
+		return ""
+	end
+	local ext = name:match("%.([^%.]+)$")
+	return ext and ext:upper() or ""
+end
+
+function M.parseNameResolution(name: string?): string?
+	if type(name) ~= "string" or name == "" then
+		return nil
+	end
+	local w, h = name:match("(%d%d%d+)[xX](%d%d%d+)")
+	if w and h then
+		return string.format("%s × %s", w, h)
+	end
+	return nil
+end
+
+function M.getMeta(path: string?, onResolved: ((meta: any) -> ())?)
+	if type(path) ~= "string" or path == "" then
+		return nil
+	end
+
+	local entry = metaCache[path]
+	if not entry then
+		local name = M.basename(path)
+		local info = noctalia.fileInfo(path)
+		entry = {
+			ext = M.getExtension(name),
+			sizeText = info and M.formatBytes(info.size) or "",
+			resolution = M.parseNameResolution(name),
+			probed = false,
+		}
+		metaCache[path] = entry
+	end
+
+	if entry.resolution == nil and not entry.probed then
+		entry.probed = true
+		noctalia.runAsync({ "file", "-b", path }, function(res)
+			if res and res.ok then
+				local w, h = (res.stdout or ""):match("(%d%d%d+)%s*[xX]%s*(%d%d%d+)")
+				if w and h then
+					entry.resolution = string.format("%s × %s", w, h)
+					if onResolved then
+						onResolved(entry)
+					end
+				end
+			end
+		end)
+	end
+
+	return entry
 end
 
 return M

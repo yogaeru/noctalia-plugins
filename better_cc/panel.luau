@@ -96,6 +96,7 @@ local state = {
   wallItems = {},
   wallOffset = 0,
   wallFocusIndex = 0,
+  wallFocusedMeta = nil,
   wallActivePath = "",
   wallScheme = wallpaper.getActiveScheme(),
 }
@@ -106,6 +107,48 @@ local function renderIfOpen()
   if isOpen then
     render()
   end
+end
+
+local function centeredWallOffset(idx: number, count: number): number
+  if count > WALL_VISIBLE then
+    return (idx - 2) % count
+  end
+  return 0
+end
+
+local function syncFocusedWallpaperMeta()
+  local count = #state.wallItems
+  if count == 0 then
+    state.wallFocusedMeta = nil
+    return
+  end
+
+  local idx = state.wallFocusIndex or 0
+  if idx < 1 or idx > count then
+    idx = ((state.wallOffset or 0) % count) + 1
+  end
+  local item = state.wallItems[idx]
+  if not item then
+    state.wallFocusedMeta = nil
+    return
+  end
+
+  local targetPath = item.path
+  state.wallFocusedMeta = wallpaper.getMeta(targetPath, function(meta)
+    local curCount = #state.wallItems
+    if curCount == 0 then
+      return
+    end
+    local curIdx = state.wallFocusIndex or 0
+    if curIdx < 1 or curIdx > curCount then
+      curIdx = ((state.wallOffset or 0) % curCount) + 1
+    end
+    local curItem = state.wallItems[curIdx]
+    if curItem and curItem.path == targetPath then
+      state.wallFocusedMeta = meta
+      renderIfOpen()
+    end
+  end)
 end
 
 local function loadSettings()
@@ -268,6 +311,7 @@ local function refreshWallpapers(focusActive: boolean?)
   if count == 0 then
     state.wallOffset = 0
     state.wallFocusIndex = 0
+    state.wallFocusedMeta = nil
     return
   end
 
@@ -283,11 +327,8 @@ local function refreshWallpapers(focusActive: boolean?)
 
   if focusActive and activeIdx > 0 then
     state.wallFocusIndex = activeIdx
-    if count <= WALL_VISIBLE then
-      state.wallOffset = 0
-    else
-      state.wallOffset = (activeIdx - 2) % count
-    end
+    state.wallOffset = centeredWallOffset(activeIdx, count)
+    syncFocusedWallpaperMeta()
     return
   end
 
@@ -302,6 +343,7 @@ local function refreshWallpapers(focusActive: boolean?)
   else
     state.wallOffset = (state.wallOffset or 0) % count
   end
+  syncFocusedWallpaperMeta()
 end
 
 local function stepWallpaperCursor(delta: number): boolean
@@ -309,6 +351,7 @@ local function stepWallpaperCursor(delta: number): boolean
   if count <= 1 then
     if count == 1 and state.wallFocusIndex ~= 1 then
       state.wallFocusIndex = 1
+      syncFocusedWallpaperMeta()
       return true
     end
     return false
@@ -332,6 +375,7 @@ local function stepWallpaperCursor(delta: number): boolean
     end
   end
 
+  syncFocusedWallpaperMeta()
   return true
 end
 
@@ -372,6 +416,7 @@ local function selectTab(tabId: string)
       state.wallActivePath = wallpaper.getActiveWallpaper()
       state.wallScheme = wallpaper.getActiveScheme()
       state.isDarkMode = noctalia.isDarkMode()
+      syncFocusedWallpaperMeta()
     end
   end
   syncFrameTicks()
@@ -392,6 +437,17 @@ function onPlayerMenuSelect(actionId: string, _context)
   end
   refreshMediaSnapshot()
   refreshPlayerVolume()
+  renderIfOpen()
+end
+
+local function applyWallpaperSelection(path: string, idx: number?)
+  state.wallActivePath = path
+  if type(idx) == "number" then
+    state.wallFocusIndex = idx
+  end
+  syncFocusedWallpaperMeta()
+  wallpaper.applyWallpaper(path)
+  state.avatarPath = system.resolveAvatar(cfg.avatar_path)
   renderIfOpen()
 end
 
@@ -575,13 +631,73 @@ local actions = {
     end
   end,
   onSelectWallpaper = function(path, idx)
-    state.wallActivePath = path
-    if type(idx) == "number" then
-      state.wallFocusIndex = idx
+    applyWallpaperSelection(path, idx)
+  end,
+  onWallApplyFocused = function()
+    local count = #state.wallItems
+    if count == 0 then
+      return
     end
-    wallpaper.applyWallpaper(path)
-    state.avatarPath = system.resolveAvatar(cfg.avatar_path)
-    renderIfOpen()
+    local idx = state.wallFocusIndex or 0
+    if idx < 1 or idx > count then
+      idx = ((state.wallOffset or 0) % count) + 1
+    end
+    local item = state.wallItems[idx]
+    if item then
+      applyWallpaperSelection(item.path, idx)
+    end
+  end,
+  onWallRandom = function()
+    local count = #state.wallItems
+    if count == 0 then
+      return
+    end
+    local idx = 1
+    if count > 1 then
+      local cur = state.wallFocusIndex or 0
+      local activeIdx = 0
+      if state.wallActivePath ~= "" then
+        for i, item in ipairs(state.wallItems) do
+          if item.path == state.wallActivePath then
+            activeIdx = i
+            break
+          end
+        end
+      end
+      idx = math.random(1, count)
+      for _ = 1, 6 do
+        if idx ~= cur and idx ~= activeIdx then
+          break
+        end
+        idx = math.random(1, count)
+      end
+      if idx == cur or (count > 2 and idx == activeIdx) then
+        idx = (cur % count) + 1
+        if count > 2 and idx == activeIdx then
+          idx = (idx % count) + 1
+        end
+      end
+    end
+    state.wallOffset = centeredWallOffset(idx, count)
+    local chosen = state.wallItems[idx]
+    if chosen then
+      applyWallpaperSelection(chosen.path, idx)
+    end
+  end,
+  onWallJumpActive = function()
+    local count = #state.wallItems
+    if count == 0 or state.wallActivePath == "" then
+      return
+    end
+    for i, item in ipairs(state.wallItems) do
+      if item.path == state.wallActivePath then
+        state.wallFocusIndex = i
+        state.wallOffset = centeredWallOffset(i, count)
+        syncFocusedWallpaperMeta()
+        renderIfOpen()
+        return
+      end
+    end
   end,
   onWallSchemeChange = function(index, _text)
     local schemes = wallpaper.resolveSchemeList(state.wallScheme)
@@ -600,6 +716,7 @@ local actions = {
     renderIfOpen()
   end,
   onWallRefresh = function()
+    wallpaper.clearMetaCache()
     refreshWallpapers(true)
     renderIfOpen()
   end,
@@ -822,18 +939,10 @@ function onKey(chord, pressed)
       actions.onWallPrev()
     elseif key == "right" or key == "l" or key == "j" then
       actions.onWallNext()
+    elseif key == "r" then
+      actions.onWallRandom()
     elseif key == "return" or key == "enter" or key == "kp_enter" then
-      local count = #state.wallItems
-      if count > 0 then
-        local idx = state.wallFocusIndex or 0
-        if idx < 1 or idx > count then
-          idx = ((state.wallOffset or 0) % count) + 1
-        end
-        local item = state.wallItems[idx]
-        if item then
-          actions.onSelectWallpaper(item.path, idx)
-        end
-      end
+      actions.onWallApplyFocused()
     end
   end
 end
