@@ -1,6 +1,16 @@
 # Better Control Center (`yogaeru/better_cc`)
 
-A sleek, theme-aware dashboard panel plugin for **Noctalia Shell** (v5.6+, `plugin_api = 54`) featuring three tabs (**Overview**, **Media**, **Performance**) and configurable top or bottom tab bar placement.
+A sleek, theme-aware dashboard panel plugin for **Noctalia Shell** (v5.6+, `plugin_api = 54`) featuring four tabs (**Overview**, **Media**, **Performance**, **Wallpaper**) and configurable top or bottom tab bar placement.
+
+## Preview
+
+| Overview | Media |
+| :---: | :---: |
+| ![Overview tab](preview/overview.png) | ![Media tab](preview/media.png) |
+
+| Performance | Wallpaper |
+| :---: | :---: |
+| ![Performance tab](preview/performance.png) | ![Wallpaper tab](preview/wallpaper.png) |
 
 ## Features
 
@@ -18,6 +28,10 @@ A sleek, theme-aware dashboard panel plugin for **Noctalia Shell** (v5.6+, `plug
 - **Performance Tab**:
   - Dual-arc circular gauges for **GPU** (temp + usage + VRAM), **CPU** (temp + usage + clock/load), and **Memory / Storage** (used RAM + storage)
   - Compact **System** info card (CPU model, GPU model, OS + kernel, compositor + uptime, load averages) and **Network & Storage** card (live RX/TX rates, swap, and disk mount usage bars)
+- **Wallpaper Tab**:
+  - Hero spotlight preview card with metadata badges (index, format, resolution, file size), active wallpaper indicator, and **Apply**, **Random**, and **Active** quick actions
+  - Unlimited wrap-around 4-card wallpaper carousel with dual highlight for active wallpaper and focused selection
+  - Color scheme selector, Dark/Light theme toggle, refresh button, live active palette swatches, and keyboard shortcut hints
 - **Navbar Position**:
   - Switch between **Top** and **Bottom** tab bar placement in plugin settings
 
@@ -40,6 +54,7 @@ Toggle or open directly to a specific tab:
 noctalia msg panel-toggle yogaeru/better_cc:panel
 noctalia msg panel-open yogaeru/better_cc:panel media
 noctalia msg panel-open yogaeru/better_cc:panel performance
+noctalia msg panel-open yogaeru/better_cc:panel wallpaper
 ```
 
 Switch tabs while the panel is open:
@@ -48,6 +63,7 @@ Switch tabs while the panel is open:
 noctalia msg plugin yogaeru/better_cc:panel all tab overview
 noctalia msg plugin yogaeru/better_cc:panel all tab media
 noctalia msg plugin yogaeru/better_cc:panel all tab performance
+noctalia msg plugin yogaeru/better_cc:panel all tab wallpaper
 ```
 
 ### Keyboard Shortcuts
@@ -66,7 +82,7 @@ Configured under **Settings → Plugins → Better Control Center**:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `navbar_position` | select | `top` | Place the tab bar at the `top` or `bottom` |
-| `default_tab` | select | `overview` | Initial tab (`overview`, `media`, `performance`) |
+| `default_tab` | select | `overview` | Initial tab (`overview`, `media`, `performance`, `wallpaper`) |
 | `remember_last_tab` | bool | `true` | Reopen on the last visited tab |
 | `weather_location` | string | `""` | City override (empty auto-detects) |
 | `avatar_path` | file | `""` | Custom avatar image path (defaults to shell avatar, `~/.face`, or active wallpaper) |
