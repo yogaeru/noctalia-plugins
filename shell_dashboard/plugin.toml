@@ -1,0 +1,95 @@
+id = "yogaeru/shell_dashboard"
+name = "Shell Dashboard"
+version = "1.0.0"
+author = "yogaeru"
+license = "MIT"
+plugin_api = 54
+icon = "layout-dashboard"
+description = "Dashboard panel with Overview, Media, and Performance tabs."
+tags = ["panel", "media", "system", "bar"]
+dependencies = []
+
+# Settings --------------------
+[[setting]]
+key = "navbar_position"
+type = "select"
+label_key = "settings.navbar_position.label"
+description_key = "settings.navbar_position.description"
+default = "top"
+options = [
+  { value = "top", label_key = "settings.navbar_position.options.top" },
+  { value = "bottom", label_key = "settings.navbar_position.options.bottom" },
+]
+
+[[setting]]
+key = "default_tab"
+type = "select"
+label_key = "settings.default_tab.label"
+description_key = "settings.default_tab.description"
+default = "overview"
+options = [
+  { value = "overview", label_key = "settings.default_tab.options.overview" },
+  { value = "media", label_key = "settings.default_tab.options.media" },
+  { value = "performance", label_key = "settings.default_tab.options.performance" },
+  { value = "wallpaper", label_key = "settings.default_tab.options.wallpaper" },
+]
+
+[[setting]]
+key = "remember_last_tab"
+type = "bool"
+label_key = "settings.remember_last_tab.label"
+description_key = "settings.remember_last_tab.description"
+default = true
+
+[[setting]]
+key = "weather_location"
+type = "string"
+label_key = "settings.weather_location.label"
+description_key = "settings.weather_location.description"
+default = ""
+
+[[setting]]
+key = "avatar_path"
+type = "file"
+label_key = "settings.avatar_path.label"
+description_key = "settings.avatar_path.description"
+default = ""
+extensions = [".png", ".jpg", ".jpeg", ".webp"]
+
+[[setting]]
+key = "show_mascot"
+type = "bool"
+label_key = "settings.show_mascot.label"
+description_key = "settings.show_mascot.description"
+default = true
+
+[[setting]]
+key = "disk_path"
+type = "string"
+label_key = "settings.disk_path.label"
+description_key = "settings.disk_path.description"
+default = "/"
+
+# Widget ----------------------
+[[widget]]
+id = "widget"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "icon"
+  type = "glyph"
+  label_key = "settings.widget_icon.label"
+  description_key = "settings.widget_icon.description"
+  default = "layout-dashboard"
+
+# Panel -----------------------
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 877
+height = 500
+placement = "attached"
+position = "center"
+open_near_click = false
+keyboard_focus = "exclusive"
+capture_keys = ["1", "2", "3", "4", "left", "right", "h", "j", "l", "r", "space", "return"]

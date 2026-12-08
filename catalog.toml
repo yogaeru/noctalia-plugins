@@ -24,8 +24,8 @@ plugin_api = 28
 tags = ["layout", "wm"]
 
 [[plugin]]
-id = "yogaeru/better_cc"
-name = "Better Control Center"
+id = "yogaeru/shell_dashboard"
+name = "Shell Dashboard"
 author = "yogaeru"
 version = "1.0.0"
 license = "MIT"
